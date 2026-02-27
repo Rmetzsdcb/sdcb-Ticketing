@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SD Centers for the Blind — AT Support Tickets</title>
+<style>
+  :root {
+    --blue: #0078d4;
+    --blue-dark: #005a9e;
+    --blue-light: #e8f4fd;
+    --green: #107c10;
+    --green-light: #dff0d8;
+    --orange: #d83b01;
+    --gray: #605e5c;
+    --gray-light: #f3f2f1;
+    --gray-border: #e1dfdd;
+    --shadow: 0 2px 8px rgba(0,0,0,0.1);
+    --radius: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #f0f4f8; color: #323130; min-height: 100vh; }
+
+  /* SKIP LINK — visually hidden until focused */
+  .skip-link {
+    position: absolute; top: -999px; left: 6px;
+    background: #0078d4; color: white; padding: 10px 18px;
+    border-radius: 0 0 6px 6px; font-weight: 700; font-size: 14px;
+    text-decoration: none; z-index: 10000;
+  }
+  .skip-link:focus { top: 0; }
+
+  /* NAV */
+  .nav {
+    background: var(--blue); color: white;
+    padding: 0 24px; display: flex; align-items: center;
+    height: 52px; gap: 16px; box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+  }
+  .nav-logo { font-size: 18px; font-weight: 700; letter-spacing: 0.5px; display: flex; align-items: center; gap: 10px; }
+  .nav-logo .logo-icon { font-size: 22px; }
+  .nav-tabs { display: flex; gap: 4px; margin-left: auto; }
+  .nav-tab {
+    padding: 8px 18px; border-radius: 6px; cursor: pointer; font-size: 14px;
+    font-weight: 500; color: rgba(255,255,255,0.85); transition: background 0.15s;
+    border: none; background: transparent;
+  }
+  .nav-tab:hover { background: rgba(255,255,255,0.15); color: white; }
+  .nav-tab.active, .nav-tab[aria-current="page"] { background: rgba(255,255,255,0.22); color: white; }
+  .nav-tab:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+  /* LAYOUT */
+  .container { max-width: 1200px; margin: 0 auto; padding: 24px 20px; }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* DASHBOARD */
+  .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin-bottom: 28px; }
+  .stat-card {
+    background: white; border-radius: var(--radius); padding: 20px;
+    box-shadow: var(--shadow); text-align: center; cursor: pointer;
+    border-top: 4px solid var(--blue); transition: transform 0.15s;
+    border-left: none; border-right: none; border-bottom: none;
+    width: 100%; font-family: inherit;
+  }
+  .stat-card:hover { transform: translateY(-2px); }
+  .stat-card:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+  .stat-card.open { border-top-color: #0078d4; }
+  .stat-card.in-progress { border-top-color: #d83b01; }
+  .stat-card.completed { border-top-color: #107c10; }
+  .stat-card.urgent { border-top-color: #a00; }
+  .stat-num { font-size: 38px; font-weight: 700; line-height: 1; }
+  .stat-card.open .stat-num { color: #0078d4; }
+  .stat-card.in-progress .stat-num { color: #d83b01; }
+  .stat-card.completed .stat-num { color: #107c10; }
+  .stat-card.urgent .stat-num { color: #a00; }
+  .stat-label { font-size: 13px; color: var(--gray); margin-top: 6px; font-weight: 500; }
+
+  /* SECTION HEADER */
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .section-title { font-size: 20px; font-weight: 700; color: #201f1e; }
+  .section-subtitle { font-size: 13px; color: var(--gray); margin-top: 2px; }
+
+  /* BUTTONS */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 9px 18px; border-radius: 6px; font-size: 14px; font-weight: 600;
+    cursor: pointer; border: none; transition: background 0.15s, transform 0.1s;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn:focus-visible { outline: 3px solid var(--blue-dark); outline-offset: 2px; }
+  .btn-primary { background: var(--blue); color: white; }
+  .btn-primary:hover { background: var(--blue-dark); }
+  .btn-success { background: var(--green); color: white; }
+  .btn-success:hover { background: #0b5e0b; }
+  .btn-ghost { background: transparent; color: var(--blue); border: 1.5px solid var(--blue); }
+  .btn-ghost:hover { background: var(--blue-light); }
+  .btn-danger { background: #c50f1f; color: white; }
+  .btn-danger:hover { background: #a00; }
+  .btn-sm { padding: 5px 12px; font-size: 13px; }
+
+  /* FILTERS */
+  .filter-bar {
+    background: white; border-radius: var(--radius); padding: 14px 18px;
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+    margin-bottom: 16px; box-shadow: var(--shadow);
+  }
+  .filter-group { display: flex; flex-direction: column; gap: 3px; }
+  .filter-label { font-size: 11px; font-weight: 700; color: var(--gray); text-transform: uppercase; letter-spacing: 0.4px; }
+  .filter-select, .filter-input {
+    padding: 7px 11px; border: 1.5px solid var(--gray-border); border-radius: 6px;
+    font-size: 13px; background: var(--gray-light); color: #323130;
+    outline: none; transition: border 0.15s;
+  }
+  .filter-select:focus, .filter-input:focus { border-color: var(--blue); background: white; outline: 2px solid var(--blue); outline-offset: 1px; }
+  .filter-input { min-width: 220px; }
+
+  /* TABLE */
+  .table-wrap { background: white; border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; }
+  thead th {
+    background: #f8f8f8; padding: 12px 16px; text-align: left;
+    font-size: 12px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.5px; color: var(--gray); border-bottom: 2px solid var(--gray-border);
+  }
+  tbody tr { border-bottom: 1px solid var(--gray-border); transition: background 0.1s; cursor: pointer; }
+  tbody tr:hover, tbody tr:focus { background: var(--blue-light); outline: none; }
+  tbody tr:focus-visible { outline: 3px solid var(--blue); outline-offset: -2px; }
+  tbody tr:last-child { border-bottom: none; }
+  td { padding: 13px 16px; font-size: 14px; vertical-align: middle; }
+  .ticket-id { font-weight: 700; color: var(--blue); font-size: 13px; }
+
+  /* BADGES */
+  .badge {
+    display: inline-block; padding: 3px 10px; border-radius: 20px;
+    font-size: 12px; font-weight: 700; white-space: nowrap;
+  }
+  .badge-open { background: #ddeeff; color: #0055aa; }
+  .badge-in-progress { background: #fde7d7; color: #c04000; }
+  .badge-completed { background: #dff0d8; color: #107c10; }
+  .badge-cancelled { background: #f0f0f0; color: #888; }
+  .badge-urgent { background: #ffd0d0; color: #a00; }
+  .badge-high { background: #ffe0c0; color: #b84000; }
+  .badge-medium { background: #fff0c0; color: #7a5c00; }
+  .badge-low { background: #e0f0e0; color: #2a6a2a; }
+  .badge-sandiego { background: #e8eaf6; color: #3949ab; }
+  .badge-vista { background: #fce4ec; color: #c2185b; }
+
+  /* FORM */
+  .card { background: white; border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1 / -1; }
+  .form-label { font-size: 13px; font-weight: 600; color: #323130; }
+  .form-label .req { color: #c50f1f; margin-left: 2px; }
+  .form-input, .form-select, .form-textarea {
+    padding: 9px 13px; border: 1.5px solid var(--gray-border);
+    border-radius: 6px; font-size: 14px; font-family: inherit;
+    background: var(--gray-light); color: #323130;
+    outline: none; transition: border 0.15s, background 0.15s;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus {
+    border-color: var(--blue); background: white; outline: 2px solid var(--blue); outline-offset: 1px;
+  }
+  .form-textarea { resize: vertical; min-height: 90px; }
+  .form-actions { display: flex; gap: 12px; margin-top: 8px; }
+
+  /* DETAIL VIEW */
+  .detail-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 24px; }
+  .detail-title { font-size: 22px; font-weight: 700; }
+  .detail-meta { font-size: 13px; color: var(--gray); margin-top: 4px; }
+  .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+  .detail-field { padding: 14px 16px; background: var(--gray-light); border-radius: 6px; }
+  .detail-field-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--gray); font-weight: 700; margin-bottom: 4px; }
+  .detail-field-val { font-size: 14px; font-weight: 600; color: #201f1e; }
+  .detail-notes { background: var(--gray-light); border-radius: 6px; padding: 16px; margin-bottom: 20px; }
+  .detail-notes h3 { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--gray); margin-bottom: 8px; }
+  .note-entry { padding: 10px 0; border-bottom: 1px solid var(--gray-border); font-size: 14px; }
+  .note-entry:last-child { border-bottom: none; }
+  .note-date { font-size: 11px; color: var(--gray); margin-bottom: 3px; }
+  .status-update { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+  .status-update-group { display: flex; flex-direction: column; gap: 4px; }
+  .status-update-label { font-size: 12px; font-weight: 700; color: var(--gray); }
+
+  /* EMPTY STATE */
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--gray); }
+  .empty-state .icon { font-size: 56px; margin-bottom: 12px; }
+  .empty-state h3 { font-size: 18px; font-weight: 600; margin-bottom: 6px; color: #323130; }
+
+  /* TOAST */
+  #toast {
+    position: fixed; bottom: 24px; right: 24px; z-index: 9999;
+    background: #107c10; color: white; padding: 14px 22px;
+    border-radius: 8px; font-size: 14px; font-weight: 600;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+    transform: translateY(100px); opacity: 0; transition: all 0.3s;
+    max-width: 320px; pointer-events: none;
+  }
+  #toast.show { transform: translateY(0); opacity: 1; }
+
+  .back-btn {
+    display: inline-flex; align-items: center; gap: 6px; color: var(--blue);
+    cursor: pointer; font-weight: 600; font-size: 14px; margin-bottom: 18px;
+    background: none; border: none; padding: 4px 2px; border-radius: 4px;
+  }
+  .back-btn:hover { text-decoration: underline; }
+  .back-btn:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+  /* Visually hidden — for screen reader only text */
+  .sr-only {
+    position: absolute; width: 1px; height: 1px;
+    padding: 0; margin: -1px; overflow: hidden;
+    clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+  }
+
+  @media (max-width: 640px) {
+    .form-grid { grid-template-columns: 1fr; }
+    .detail-grid { grid-template-columns: 1fr; }
+    .stats-row { grid-template-columns: 1fr 1fr; }
+    .nav-logo .logo-icon { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- SKIP NAVIGATION LINK -->
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<!-- TOAST: role="alert" so screen readers announce confirmations immediately -->
+<div id="toast" role="alert" aria-live="assertive" aria-atomic="true"></div>
+
+<nav class="nav" aria-label="Main navigation">
+  <div class="nav-logo">
+    <span class="logo-icon" aria-hidden="true">♿</span>
+    SD Centers for the Blind — AT Support
+  </div>
+  <div class="nav-tabs" role="tablist" aria-label="App sections">
+    <button class="nav-tab active" role="tab" aria-current="page" onclick="showPage('dashboard')" id="tab-dashboard">Dashboard</button>
+    <button class="nav-tab" role="tab" onclick="showPage('tickets')" id="tab-tickets">All Tickets</button>
+    <button class="nav-tab" role="tab" onclick="showPage('new')" id="tab-new">+ New Ticket</button>
+  </div>
+</nav>
+
+<main class="container" id="main-content">
+
+  <!-- DASHBOARD PAGE -->
+  <div id="page-dashboard" class="page active" role="region" aria-labelledby="dashboard-heading">
+    <div class="section-header" style="margin-bottom:20px;">
+      <div>
+        <h1 class="section-title" id="dashboard-heading" tabindex="-1">AT Support Dashboard</h1>
+        <p class="section-subtitle">Overview of all active and recent support tickets</p>
+      </div>
+      <button class="btn btn-primary" onclick="showPage('new')">＋ New Support Ticket</button>
+    </div>
+
+    <!-- aria-live so screen readers announce when stats refresh -->
+    <div class="stats-row" id="statsRow" aria-live="polite" aria-label="Ticket statistics"></div>
+
+    <h2 style="font-size:17px; font-weight:700; color:#201f1e; margin-bottom:14px;">Recent Support Tickets</h2>
+    <div class="table-wrap">
+      <table aria-label="Recent support tickets">
+        <thead>
+          <tr>
+            <th scope="col">Ticket #</th>
+            <th scope="col">Client</th>
+            <th scope="col">Category</th>
+            <th scope="col">Priority</th>
+            <th scope="col">Status</th>
+            <th scope="col">Created</th>
+          </tr>
+        </thead>
+        <tbody id="recentTableBody" aria-live="polite"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ALL TICKETS PAGE -->
+  <div id="page-tickets" class="page" role="region" aria-labelledby="tickets-heading">
+    <div class="section-header">
+      <div>
+        <h1 class="section-title" id="tickets-heading" tabindex="-1">All Support Tickets</h1>
+        <!-- aria-live so screen readers announce filter result counts -->
+        <p class="section-subtitle" id="ticketCount" aria-live="polite" aria-atomic="true"></p>
+      </div>
+      <button class="btn btn-primary" onclick="showPage('new')">＋ New Support Ticket</button>
+    </div>
+
+    <div class="filter-bar" role="search" aria-label="Filter tickets">
+      <div class="filter-group">
+        <label class="filter-label" for="searchInput">Search</label>
+        <input class="filter-input" type="search" id="searchInput"
+          aria-label="Search by client name, ticket number, device or description"
+          placeholder="Client, ticket #, device, description..."
+          oninput="renderTicketTable()">
+      </div>
+      <div class="filter-group">
+        <label class="filter-label" for="filterStatus">Status</label>
+        <select class="filter-select" id="filterStatus" aria-label="Filter by status" onchange="renderTicketTable()">
+          <option value="">All Statuses</option>
+          <option value="Open">Open</option>
+          <option value="In Progress">In Progress</option>
+          <option value="Completed">Completed</option>
+          <option value="Cancelled">Cancelled</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label class="filter-label" for="filterPriority">Priority</label>
+        <select class="filter-select" id="filterPriority" aria-label="Filter by priority" onchange="renderTicketTable()">
+          <option value="">All Priorities</option>
+          <option value="Urgent">Urgent</option>
+          <option value="High">High</option>
+          <option value="Medium">Medium</option>
+          <option value="Low">Low</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label class="filter-label" for="filterBranch">Location</label>
+        <select class="filter-select" id="filterBranch" aria-label="Filter by branch location" onchange="renderTicketTable()">
+          <option value="">All Locations</option>
+          <option value="San Diego">San Diego</option>
+          <option value="Vista">Vista</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label class="filter-label" for="filterCategory">Category</label>
+        <select class="filter-select" id="filterCategory" aria-label="Filter by device or category" onchange="renderTicketTable()">
+          <option value="">All Categories</option>
+          <option value="Smartphone Support">Smartphone Support</option>
+          <option value="Tablet Support">Tablet Support</option>
+          <option value="PC / Windows Support">PC / Windows Support</option>
+          <option value="Mac / macOS Support">Mac / macOS Support</option>
+          <option value="Screen Reader">Screen Reader</option>
+          <option value="Magnification Software">Magnification Software</option>
+          <option value="Braille Display / Notetaker">Braille Display / Notetaker</option>
+          <option value="Hearing Assistive Tech">Hearing Assistive Tech</option>
+          <option value="App &amp; Software Training">App &amp; Software Training</option>
+          <option value="Device Setup / Configuration">Device Setup / Configuration</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table aria-label="All support tickets">
+        <thead>
+          <tr>
+            <th scope="col">Ticket #</th>
+            <th scope="col">Client</th>
+            <th scope="col">Phone</th>
+            <th scope="col">Branch</th>
+            <th scope="col">Category</th>
+            <th scope="col">Priority</th>
+            <th scope="col">Status</th>
+            <th scope="col">Created</th>
+            <th scope="col">Instructor</th>
+          </tr>
+        </thead>
+        <tbody id="ticketTableBody" aria-live="polite"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- NEW TICKET PAGE -->
+  <div id="page-new" class="page" role="region" aria-labelledby="new-ticket-heading">
+    <button class="back-btn" onclick="showPage('dashboard')">
+      <span aria-hidden="true">←</span> Back to Dashboard
+    </button>
+    <h1 class="section-title" id="new-ticket-heading" tabindex="-1" style="margin-bottom:18px;">Create New Support Ticket</h1>
+    <div class="card">
+      <form id="ticketForm" onsubmit="submitTicket(event)" novalidate aria-label="New support ticket form">
+        <p class="sr-only">Fields marked with an asterisk are required.</p>
+        <div class="form-grid">
+
+          <div class="form-group">
+            <label class="form-label" for="f-customer">
+              Client Name <span class="req" aria-label="required">*</span>
+            </label>
+            <input class="form-input" id="f-customer" type="text"
+              placeholder="Full name" required aria-required="true">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="f-phone">Phone Number</label>
+            <input class="form-input" id="f-phone" type="tel"
+              placeholder="(555) 000-0000" autocomplete="tel">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="f-email">Email</label>
+            <input class="form-input" id="f-email" type="email"
+              placeholder="client@email.com" autocomplete="email">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="f-address">Client Address / Location</label>
+            <input class="form-input" id="f-address" type="text"
+              placeholder="Home address or location (if applicable)">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="f-branch">
+              Branch / Venue <span class="req" aria-label="required">*</span>
+            </label>
+            <select class="form-select" id="f-branch" required aria-required="true">
+              <option value="">Select branch...</option>
+              <option>San Diego</option>
+              <option>Vista</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="f-category">
+              Device / Category <span class="req" aria-label="required">*</span>
+            </label>
+            <select class="form-select" id="f-category" required aria-required="true">
+              <option value="">Select category...</option>
+              <option>Smartphone Support</option>
+              <option>Tablet Support</option>
+              <option>PC / Windows Support</option>
+              <option>Mac / macOS Support</option>
+              <option>Screen Reader</option>
+              <option>Magnification Software</option>
+              <option>Braille Display / Notetaker</option>
+              <option>Hearing Assistive Tech</option>
+              <option>App &amp; Software Training</option>
+              <option>Device Setup / Configuration</option>
+              <option>Other</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="f-priority">
+              Priority <span class="req" aria-label="required">*</span>
+            </label>
+            <select class="form-select" id="f-priority" required aria-required="true">
+              <option value="">Select priority...</option>
+              <option>Urgent</option>
+              <option>High</option>
+              <option value="Medium" selected>Medium</option>
+              <option>Low</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="f-assigned">Assigned Instructor</label>
+            <input class="form-input" id="f-assigned" type="text"
+              placeholder="Instructor / staff name">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="f-scheduled">Scheduled Session Date</label>
+            <input class="form-input" id="f-scheduled" type="date">
+          </div>
+
+          <div class="form-group full">
+            <label class="form-label" for="f-description">
+              Support Request / Issue Description <span class="req" aria-label="required">*</span>
+            </label>
+            <textarea class="form-textarea" id="f-description"
+              placeholder="Describe the client's issue, training need, or support request..."
+              required aria-required="true"></textarea>
+          </div>
+
+          <div class="form-group full">
+            <label class="form-label" for="f-notes">Internal Notes</label>
+            <textarea class="form-textarea" id="f-notes"
+              placeholder="Client skill level, preferred learning style, equipment on hand, follow-up needed..."></textarea>
+          </div>
+
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Create Support Ticket</button>
+          <button type="button" class="btn btn-ghost" onclick="resetForm()">Clear Form</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- DETAIL PAGE -->
+  <div id="page-detail" class="page" role="region" aria-labelledby="detail-heading">
+    <button class="back-btn" onclick="showPage('tickets')">
+      <span aria-hidden="true">←</span> Back to All Tickets
+    </button>
+    <div id="detailContent"></div>
+  </div>
+
+</main>
+
+<script>
+// ─── DATA STORE ─────────────────────────────────────────────────────────────
+let tickets = JSON.parse(localStorage.getItem('sdcb_tickets') || '[]');
+let nextId = parseInt(localStorage.getItem('sdcb_nextId') || '1001');
+
+function save() {
+  localStorage.setItem('sdcb_tickets', JSON.stringify(tickets));
+  localStorage.setItem('sdcb_nextId', nextId);
+}
+
+// ─── NAVIGATION ─────────────────────────────────────────────────────────────
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+
+  // Update nav tab aria-current
+  document.querySelectorAll('.nav-tab').forEach(t => {
+    t.classList.remove('active');
+    t.removeAttribute('aria-current');
+  });
+
+  document.getElementById('page-' + name).classList.add('active');
+
+  const tabMap = { dashboard: 'tab-dashboard', tickets: 'tab-tickets', new: 'tab-new' };
+  if (tabMap[name]) {
+    const activeTab = document.getElementById(tabMap[name]);
+    activeTab.classList.add('active');
+    activeTab.setAttribute('aria-current', 'page');
+  }
+
+  if (name === 'dashboard') renderDashboard();
+  if (name === 'tickets') renderTicketTable();
+
+  // Move focus to the page heading so screen readers announce the new section
+  requestAnimationFrame(() => {
+    const headingId = {
+      dashboard: 'dashboard-heading',
+      tickets: 'tickets-heading',
+      new: 'new-ticket-heading'
+    }[name];
+    if (headingId) {
+      const h = document.getElementById(headingId);
+      if (h) h.focus();
+    }
+  });
+}
+
+// ─── TOAST ───────────────────────────────────────────────────────────────────
+function toast(msg, color) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.background = color || '#107c10';
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+function fmtDate(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+// Badges include aria-label with full text so color is not the only indicator
+function statusBadge(s) {
+  const map = { 'Open': 'badge-open', 'In Progress': 'badge-in-progress', 'Completed': 'badge-completed', 'Cancelled': 'badge-cancelled' };
+  return `<span class="badge ${map[s] || 'badge-open'}" aria-label="Status: ${s}">${s}</span>`;
+}
+
+function priorityBadge(p) {
+  const map = { 'Urgent': 'badge-urgent', 'High': 'badge-high', 'Medium': 'badge-medium', 'Low': 'badge-low' };
+  return `<span class="badge ${map[p] || 'badge-medium'}" aria-label="Priority: ${p}">${p}</span>`;
+}
+
+function branchBadge(b) {
+  if (!b) return '<span>—</span>';
+  const cls = b === 'Vista' ? 'badge-vista' : 'badge-sandiego';
+  return `<span class="badge ${cls}" aria-label="Branch: ${b}">${b}</span>`;
+}
+
+function filtered() {
+  const search = (document.getElementById('searchInput')?.value || '').toLowerCase();
+  const status = document.getElementById('filterStatus')?.value || '';
+  const priority = document.getElementById('filterPriority')?.value || '';
+  const category = document.getElementById('filterCategory')?.value || '';
+  const branch = document.getElementById('filterBranch')?.value || '';
+  return tickets.filter(t => {
+    if (status && t.status !== status) return false;
+    if (priority && t.priority !== priority) return false;
+    if (category && t.category !== category) return false;
+    if (branch && t.branch !== branch) return false;
+    if (search) {
+      const haystack = [t.customer, t.id.toString(), t.description, t.category, t.assignedTo, t.branch].join(' ').toLowerCase();
+      if (!haystack.includes(search)) return false;
+    }
+    return true;
+  });
+}
+
+// ─── KEYBOARD HANDLER FOR TABLE ROWS ─────────────────────────────────────────
+function rowKeydown(event, id) {
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault();
+    openDetail(id);
+  }
+}
+
+// ─── DASHBOARD ───────────────────────────────────────────────────────────────
+function renderDashboard() {
+  const open   = tickets.filter(t => t.status === 'Open').length;
+  const inProg = tickets.filter(t => t.status === 'In Progress').length;
+  const done   = tickets.filter(t => t.status === 'Completed').length;
+  const urgent = tickets.filter(t => t.priority === 'Urgent' && t.status !== 'Completed').length;
+
+  // Stat cards are now <button> elements — keyboard accessible and announced by screen readers
+  document.getElementById('statsRow').innerHTML = `
+    <button class="stat-card open" onclick="filterAndShow('Open')"
+      aria-label="${open} open tickets — click to view">
+      <div class="stat-num" aria-hidden="true">${open}</div>
+      <div class="stat-label" aria-hidden="true">Open</div>
+    </button>
+    <button class="stat-card in-progress" onclick="filterAndShow('In Progress')"
+      aria-label="${inProg} tickets in progress — click to view">
+      <div class="stat-num" aria-hidden="true">${inProg}</div>
+      <div class="stat-label" aria-hidden="true">In Progress</div>
+    </button>
+    <button class="stat-card completed" onclick="filterAndShow('Completed')"
+      aria-label="${done} completed tickets — click to view">
+      <div class="stat-num" aria-hidden="true">${done}</div>
+      <div class="stat-label" aria-hidden="true">Completed</div>
+    </button>
+    <button class="stat-card urgent" onclick="filterAndShow('','Urgent')"
+      aria-label="${urgent} urgent active tickets — click to view">
+      <div class="stat-num" aria-hidden="true">${urgent}</div>
+      <div class="stat-label" aria-hidden="true">Urgent / Active</div>
+    </button>
+    <button class="stat-card" onclick="showPage('tickets')" style="border-top-color:#6264a7;"
+      aria-label="${tickets.length} total tickets all time — click to view all">
+      <div class="stat-num" style="color:#6264a7;" aria-hidden="true">${tickets.length}</div>
+      <div class="stat-label" aria-hidden="true">Total All Time</div>
+    </button>
+  `;
+
+  const recent = [...tickets].sort((a,b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 8);
+  const tbody = document.getElementById('recentTableBody');
+  if (!recent.length) {
+    tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><div class="icon" aria-hidden="true">📋</div><h3>No tickets yet</h3><p>Click "New Support Ticket" to get started.</p></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = recent.map(t => `
+    <tr onclick="openDetail(${t.id})"
+        onkeydown="rowKeydown(event, ${t.id})"
+        tabindex="0"
+        role="row"
+        aria-label="Ticket ${t.id}, ${t.customer}, ${t.category}, Priority: ${t.priority}, Status: ${t.status}, Created ${fmtDate(t.createdAt)}. Press Enter to open.">
+      <td class="ticket-id">#${t.id}</td>
+      <td>${t.customer}</td>
+      <td>${t.category}</td>
+      <td>${priorityBadge(t.priority)}</td>
+      <td>${statusBadge(t.status)}</td>
+      <td>${fmtDate(t.createdAt)}</td>
+    </tr>
+  `).join('');
+}
+
+function filterAndShow(status, priority) {
+  if (status)   document.getElementById('filterStatus').value = status;
+  if (priority) document.getElementById('filterPriority').value = priority;
+  showPage('tickets');
+}
+
+// ─── TICKET TABLE ────────────────────────────────────────────────────────────
+function renderTicketTable() {
+  const list = filtered().sort((a,b) => b.createdAt.localeCompare(a.createdAt));
+  document.getElementById('ticketCount').textContent =
+    `${list.length} support ticket${list.length !== 1 ? 's' : ''} found`;
+  const tbody = document.getElementById('ticketTableBody');
+  if (!list.length) {
+    tbody.innerHTML = `<tr><td colspan="9"><div class="empty-state"><div class="icon" aria-hidden="true">🔍</div><h3>No matching tickets</h3><p>Try adjusting your filters.</p></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = list.map(t => `
+    <tr onclick="openDetail(${t.id})"
+        onkeydown="rowKeydown(event, ${t.id})"
+        tabindex="0"
+        role="row"
+        aria-label="Ticket ${t.id}, ${t.customer}, Branch: ${t.branch || 'not set'}, ${t.category}, Priority: ${t.priority}, Status: ${t.status}. Press Enter to open.">
+      <td class="ticket-id">#${t.id}</td>
+      <td>${t.customer}</td>
+      <td>${t.phone || '—'}</td>
+      <td>${branchBadge(t.branch)}</td>
+      <td>${t.category}</td>
+      <td>${priorityBadge(t.priority)}</td>
+      <td>${statusBadge(t.status)}</td>
+      <td>${fmtDate(t.createdAt)}</td>
+      <td>${t.assignedTo || '—'}</td>
+    </tr>
+  `).join('');
+}
+
+// ─── DETAIL VIEW ─────────────────────────────────────────────────────────────
+function openDetail(id) {
+  const t = tickets.find(x => x.id === id);
+  if (!t) return;
+  const notesHtml = t.notes && t.notes.length
+    ? t.notes.map(n => `
+        <div class="note-entry">
+          <div class="note-date">${fmtDate(n.date)} — ${n.by || 'Staff'}</div>
+          ${n.text}
+        </div>`).join('')
+    : '<div style="color:#888;font-size:13px;">No notes yet.</div>';
+
+  document.getElementById('detailContent').innerHTML = `
+    <div class="card" role="article" aria-labelledby="detail-heading">
+      <div class="detail-header">
+        <div>
+          <p style="font-size:13px;color:#888;margin-bottom:4px;">Support Ticket #${t.id}</p>
+          <h2 class="detail-title" id="detail-heading" tabindex="-1">${t.customer}</h2>
+          <p class="detail-meta">${[t.address, t.email, t.phone].filter(Boolean).join(' · ')}</p>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;">
+          ${statusBadge(t.status)}
+          ${priorityBadge(t.priority)}
+        </div>
+      </div>
+
+      <dl class="detail-grid">
+        <div class="detail-field">
+          <dt class="detail-field-label">Branch / Venue</dt>
+          <dd class="detail-field-val">${branchBadge(t.branch)}</dd>
+        </div>
+        <div class="detail-field">
+          <dt class="detail-field-label">Category</dt>
+          <dd class="detail-field-val">${t.category}</dd>
+        </div>
+        <div class="detail-field">
+          <dt class="detail-field-label">Assigned Instructor</dt>
+          <dd class="detail-field-val">${t.assignedTo || 'Unassigned'}</dd>
+        </div>
+        <div class="detail-field">
+          <dt class="detail-field-label">Created</dt>
+          <dd class="detail-field-val">${fmtDate(t.createdAt)}</dd>
+        </div>
+        <div class="detail-field">
+          <dt class="detail-field-label">Scheduled Session</dt>
+          <dd class="detail-field-val">${t.scheduledDate ? fmtDate(t.scheduledDate) : 'Not scheduled'}</dd>
+        </div>
+      </dl>
+
+      <section class="detail-notes" style="margin-bottom:16px;" aria-labelledby="desc-heading">
+        <h3 id="desc-heading">Support Request / Issue</h3>
+        <p style="font-size:14px;">${t.description}</p>
+      </section>
+
+      <section class="detail-notes" aria-labelledby="notes-heading">
+        <h3 id="notes-heading">Activity &amp; Notes</h3>
+        <div id="notesList" aria-live="polite" aria-label="Notes list">${notesHtml}</div>
+        <div style="display:flex;gap:10px;margin-top:12px;align-items:flex-end;">
+          <div style="flex:1;display:flex;flex-direction:column;gap:4px;">
+            <label for="newNoteInput" class="sr-only">Add a note</label>
+            <input class="form-input" id="newNoteInput" type="text"
+              placeholder="Add a note..."
+              aria-label="Type a new note and press Enter or click Add Note"
+              onkeydown="if(event.key==='Enter'){event.preventDefault();addNote(${t.id});}">
+          </div>
+          <button class="btn btn-ghost btn-sm" onclick="addNote(${t.id})">Add Note</button>
+        </div>
+      </section>
+
+      <section style="margin-top:20px;padding-top:18px;border-top:1px solid var(--gray-border);"
+               aria-labelledby="update-heading">
+        <h3 id="update-heading" style="font-weight:700;font-size:14px;margin-bottom:10px;">Update Status</h3>
+        <div class="status-update">
+          <div class="status-update-group">
+            <label class="status-update-label" for="statusSelect">Status</label>
+            <select class="form-select" id="statusSelect" style="min-width:160px;"
+              aria-label="Change ticket status">
+              <option ${t.status==='Open'?'selected':''}>Open</option>
+              <option ${t.status==='In Progress'?'selected':''}>In Progress</option>
+              <option ${t.status==='Completed'?'selected':''}>Completed</option>
+              <option ${t.status==='Cancelled'?'selected':''}>Cancelled</option>
+            </select>
+          </div>
+          <div class="status-update-group">
+            <label class="status-update-label" for="assignSelect">Assigned Instructor</label>
+            <input class="form-input" id="assignSelect" type="text"
+              placeholder="Assigned instructor..."
+              value="${t.assignedTo||''}"
+              style="min-width:160px;"
+              aria-label="Assigned instructor name">
+          </div>
+          <button class="btn btn-success btn-sm" onclick="updateStatus(${t.id})"
+            style="align-self:flex-end;">Save Changes</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteTicket(${t.id})"
+            style="margin-left:auto;align-self:flex-end;"
+            aria-label="Delete ticket for ${t.customer}">Delete Ticket</button>
+        </div>
+      </section>
+    </div>
+  `;
+
+  showPage('detail');
+
+  // Move focus to the ticket heading so screen readers announce who the ticket is for
+  requestAnimationFrame(() => {
+    const h = document.getElementById('detail-heading');
+    if (h) h.focus();
+  });
+}
+
+function addNote(id) {
+  const inp = document.getElementById('newNoteInput');
+  const text = inp.value.trim();
+  if (!text) return;
+  const t = tickets.find(x => x.id === id);
+  if (!t) return;
+  if (!t.notes) t.notes = [];
+  t.notes.push({ text, date: new Date().toISOString(), by: 'Staff' });
+  save();
+  inp.value = '';
+  const notesHtml = t.notes.map(n => `
+    <div class="note-entry">
+      <div class="note-date">${fmtDate(n.date)} — ${n.by || 'Staff'}</div>
+      ${n.text}
+    </div>`).join('');
+  document.getElementById('notesList').innerHTML = notesHtml;
+  toast('Note added!');
+}
+
+function updateStatus(id) {
+  const t = tickets.find(x => x.id === id);
+  if (!t) return;
+  t.status = document.getElementById('statusSelect').value;
+  t.assignedTo = document.getElementById('assignSelect').value;
+  save();
+  toast('Ticket updated!');
+  openDetail(id);
+}
+
+function deleteTicket(id) {
+  const t = tickets.find(x => x.id === id);
+  const name = t ? t.customer : 'this ticket';
+  if (!confirm(`Delete the ticket for ${name}? This cannot be undone.`)) return;
+  tickets = tickets.filter(t => t.id !== id);
+  save();
+  toast('Ticket deleted.', '#c50f1f');
+  showPage('tickets');
+}
+
+// ─── CREATE TICKET ────────────────────────────────────────────────────────────
+function submitTicket(e) {
+  e.preventDefault();
+
+  // Manual required field check so we can provide accessible error messaging
+  const required = [
+    { id: 'f-customer', label: 'Client Name' },
+    { id: 'f-branch',   label: 'Branch / Venue' },
+    { id: 'f-category', label: 'Device / Category' },
+    { id: 'f-priority', label: 'Priority' },
+    { id: 'f-description', label: 'Issue Description' },
+  ];
+  for (const f of required) {
+    const el = document.getElementById(f.id);
+    if (!el.value.trim()) {
+      el.focus();
+      el.setAttribute('aria-invalid', 'true');
+      toast(`Please fill in: ${f.label}`, '#c50f1f');
+      return;
+    } else {
+      el.removeAttribute('aria-invalid');
+    }
+  }
+
+  const ticket = {
+    id: nextId++,
+    customer:      document.getElementById('f-customer').value.trim(),
+    phone:         document.getElementById('f-phone').value.trim(),
+    email:         document.getElementById('f-email').value.trim(),
+    address:       document.getElementById('f-address').value.trim(),
+    branch:        document.getElementById('f-branch').value,
+    category:      document.getElementById('f-category').value,
+    priority:      document.getElementById('f-priority').value,
+    assignedTo:    document.getElementById('f-assigned').value.trim(),
+    scheduledDate: document.getElementById('f-scheduled').value,
+    description:   document.getElementById('f-description').value.trim(),
+    notes: [],
+    status: 'Open',
+    createdAt: new Date().toISOString()
+  };
+  if (document.getElementById('f-notes').value.trim()) {
+    ticket.notes.push({
+      text: document.getElementById('f-notes').value.trim(),
+      date: new Date().toISOString(),
+      by: 'Staff'
+    });
+  }
+  tickets.push(ticket);
+  save();
+  toast(`Support ticket #${ticket.id} created for ${ticket.customer}!`);
+  resetForm();
+  showPage('dashboard');
+}
+
+function resetForm() {
+  document.getElementById('ticketForm').reset();
+  // Clear any aria-invalid states
+  document.querySelectorAll('#ticketForm [aria-invalid]').forEach(el => el.removeAttribute('aria-invalid'));
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+if (tickets.length === 0) {
+  const demos = [
+    { customer: 'Margaret Okonkwo', phone: '(619) 555-0142', email: 'mokonkwo@email.com', address: '832 Clairemont Dr, San Diego', branch: 'San Diego', category: 'Screen Reader', priority: 'Urgent', assignedTo: 'Ray M.', description: 'Client updated iPhone to iOS 18 and VoiceOver gestures are no longer working as expected. Cannot navigate home screen or apps. Primary device for daily communication.', status: 'In Progress', scheduledDate: '2026-02-26', notes: [{ text: 'Confirmed VoiceOver rotor settings were reset after update. Walking client through reconfiguration via phone.', date: new Date().toISOString(), by: 'Ray M.' }] },
+    { customer: 'David Castillo', phone: '(619) 555-0387', email: 'dcastillo@gmail.com', address: '214 University Ave, San Diego', branch: 'San Diego', category: 'PC / Windows Support', priority: 'High', assignedTo: 'Ray M.', description: 'JAWS 2024 not reading web content in Chrome. Client relies on JAWS for work emails and online banking. Works fine in Edge. Needs resolution before Friday — work deadline.', status: 'Open', scheduledDate: '2026-02-27', notes: [] },
+    { customer: 'Linda Ferreira', phone: '(760) 555-0219', email: '', address: '150 Sycamore Ave, Vista', branch: 'Vista', category: 'Magnification Software', priority: 'Medium', assignedTo: '', description: 'ZoomText on Windows laptop set to incorrect display — text too large, losing screen real estate. Client unsure how to adjust split-screen view. Has low vision, partial sight.', status: 'Open', scheduledDate: '', notes: [] },
+    { customer: 'Thomas Nguyen', phone: '(760) 555-0471', email: 'tnguyen@sdcb.org', address: '890 Hacienda Dr, Vista', branch: 'Vista', category: 'Tablet Support', priority: 'Low', assignedTo: 'Ray M.', description: 'New iPad onboarding session — set up VoiceOver, configure accessibility display settings, install preferred apps (Seeing AI, Be My Eyes, Voice Dream Reader). Client is new to iOS.', status: 'Completed', scheduledDate: '2026-02-20', notes: [{ text: 'Session complete. VoiceOver configured, 4 apps installed and trained. Client comfortable with swipe gestures. Scheduled follow-up in 2 weeks.', date: new Date(Date.now()-86400000).toISOString(), by: 'Ray M.' }] },
+    { customer: 'Gloria Simmons', phone: '(619) 555-0093', email: 'gsimmons@email.com', address: '3901 Mission Blvd, San Diego', branch: 'San Diego', category: 'Braille Display / Notetaker', priority: 'Medium', assignedTo: 'Ray M.', description: 'BrailleNote Touch Plus not pairing with new Android phone after factory reset. Bluetooth not connecting. Client uses device for note-taking and email at work.', status: 'Open', scheduledDate: '2026-03-05', notes: [] }
+  ];
+  demos.forEach(d => {
+    tickets.push({ id: nextId++, createdAt: new Date(Date.now() - Math.random()*7*86400000).toISOString(), ...d });
+  });
+  save();
+}
+
+renderDashboard();
+</script>
+</body>
+</html>
